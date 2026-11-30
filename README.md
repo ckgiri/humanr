@@ -29,7 +29,7 @@
   <a href="#lists">Lists</a> ·
   <a href="#relative-time">Relative time</a> ·
   <a href="#languages">Languages</a> ·
-  <a href="#one-package-instead-of-seven">Comparison</a> ·
+  <a href="#how-it-compares">How it compares</a> ·
   <a href="#contributing">Contributing</a> ·
   <a href="#sponsors">Sponsors</a>
 </p>
@@ -68,7 +68,7 @@ ago(Date.now() - 180000);              // "3 minutes ago"
 - 🔁 **Same output on server and client**: English by default, never the machine's locale, so React and Next.js pages don't flicker during hydration
 - 🛡️ **Never throws**: bad input gives `""` from formatters and `undefined` from parsers; a bad locale falls back to English
 - 🌲 **Tree-shakeable**: import one function and only that function ships
-- ⚡ **Small and fast**: 3.6 KB gzipped for everything; `Intl` formatters are created once and cached
+- ⚡ **Small and fast**: 2.8 KB minified and gzipped for all nine functions, about 1 KB for one; `Intl` formatters are created once and cached
 - 📦 **Zero dependencies**: Node.js 18+, browsers, Deno, Bun and edge runtimes, ESM and CommonJS, with TypeScript types
 
 ## Installation
@@ -284,21 +284,75 @@ ago(lastWeek, { locale: "fr" });                    // "la semaine dernière"
 
 The default is always `"en"`, never the machine's locale, so a page rendered on a server in one country shows the same text in a browser in another. To use the visitor's language, pass `navigator.language`.
 
-## One package instead of seven
+## How it compares
 
-humanr covers what you'd otherwise install several packages for, with one API and one set of options:
+humanr does the jobs of six popular single-purpose packages with one API. They're good at their one job; humanr is for when you need several of them and want them to agree on rounding, languages and bad input.
 
-| Job | Popular single-purpose package | humanr |
+Every output below is real: humanr 1.0.0 and each package's latest version, called with the same inputs on Node.js.
+
+**File sizes** match pretty-bytes exactly for normal input:
+
+| Input | humanr `bytes()` | pretty-bytes |
 |---|---|---|
-| Format file sizes | pretty-bytes, filesize | `bytes()` |
-| Parse file sizes | bytes | `parseBytes()` |
-| Format durations | pretty-ms, humanize-duration | `duration()` |
-| Parse durations | ms | `parseDuration()` |
-| Compact numbers | millify | `number()` |
-| Ordinals | ordinal | `ordinal()` |
-| Relative time | timeago.js | `ago()` |
+| `1536000` | 1.54 MB | 1.54 MB |
+| `999960` | 1 MB | 1 MB |
+| `1536000`, binary | 1.46 MiB | 1.46 MiB |
+| `1536000`, German | 1,54 MB | 1,54 MB |
+| `1500000`, long | 1.5 megabytes | not supported |
+| `NaN` | `""` | throws TypeError |
 
-Those packages are good at their one job. humanr is for when you need several of them and want them to agree on rounding, languages and edge cases.
+**Parsing durations**: humanr reads compound and clock formats that `ms` doesn't:
+
+| Input | humanr `parseDuration()` | ms |
+|---|---|---|
+| `"90s"` | 90000 | 90000 |
+| `"1.5 days"` | 129600000 | 129600000 |
+| `"1h 30m"` | 5400000 | undefined |
+| `"1 hour and 15 minutes"` | 4500000 | undefined |
+| `"1:30:00"` | 5400000 | undefined |
+
+`ms` doesn't parse file sizes; humanr has `parseBytes("1.5 MB")` too.
+
+**Formatting durations**: humanr shows the two largest units by default, so long durations stay short. Use `largest` to show more:
+
+| Input (ms) | humanr `duration()` | pretty-ms | ms | humanize-duration |
+|---|---|---|---|---|
+| `5400500` | 1h 30m | 1h 30m 0.5s | 2h | 1 hour, 30 minutes, 0.5 seconds |
+| `93784000` | 1d 2h | 1d 2h 3m 4s | 1d | 1 day, 2 hours, 3 minutes, 4 seconds |
+| `5400000`, long | 1 hour, 30 minutes | 1 hour 30 minutes | 2 hours | 1 hour, 30 minutes |
+| `5400000`, German | 1 Stunde, 30 Minuten | not supported | not supported | 1 Stunde, 30 Minuten |
+| `NaN` | `""` | throws TypeError | throws Error | "0 seconds" |
+
+**Compact numbers**: the same for English; humanr also follows each language's own words:
+
+| Input | humanr `number()` | millify |
+|---|---|---|
+| `1234` | 1.2K | 1.2K |
+| `1500000` | 1.5M | 1.5M |
+| `15000000`, `en-IN` | 1.5Cr | 15M |
+| `1500000`, German | 1,5 Mio. | 1,5M |
+| `NaN` | `""` | "NaN" (and a console warning) |
+
+**Relative time**: humanr gets every language from `Intl`; timeago.js needs each language registered first, and falls back to English otherwise:
+
+| Input | humanr `ago()` | timeago.js |
+|---|---|---|
+| 3 minutes ago | 3 minutes ago | 3 minutes ago |
+| 1 day ago | yesterday | 1 day ago |
+| 40 days ago | last month | 1 month ago |
+| 3 minutes ago, German | vor 3 Minuten | 3 minutes ago |
+| 3 minutes ago, Hindi | 3 मिनट पहले | 3 minutes ago |
+| `"nope"` (invalid date) | `""` | "just now" |
+
+**Bundle size**, minified and gzipped with esbuild:
+
+| What you import | Size |
+|---|---|
+| humanr, all nine functions | **2.8 KB** |
+| humanr, one function (`bytes`, `duration` or `ago`) | 0.7–1.0 KB |
+| pretty-bytes + pretty-ms + ms + humanize-duration + millify + timeago.js | 11.0 KB |
+
+humanize-duration is 7.0 KB of that because it bundles its own translations; humanr uses the ones already in the browser.
 
 ## Contributing
 
