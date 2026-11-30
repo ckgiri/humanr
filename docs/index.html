@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>humanr</title>
+<meta name="description" content="Try humanr in your browser: format bytes, durations, numbers, percentages, ordinals, lists and relative time for humans, in any language, and parse sizes and durations back.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%232563eb'/%3E%3Cstop offset='1' stop-color='%237c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='2' y='2' width='60' height='60' rx='15' fill='url(%23g)'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='5' stroke-linecap='round'%3E%3Cpath d='M16 26 C21 20 27 20 32 26 S43 32 48 26'/%3E%3Cpath d='M16 39 C21 33 27 33 32 39 S43 45 48 39'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #ffffff; --panel: #f6f8fa; --card: #ffffff; --border: #d0d7de; --text: #1f2328; --muted: #656d76;
+    --accent: #4f46e5; --accent-bg: #eef2ff; --accent-text: #ffffff; --code: #eff1f3;
+    --fn: #8250df; --str: #0a3069; --num: #0550ae;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1117; --panel: #161b22; --card: #0d1117; --border: #30363d; --text: #e6edf3; --muted: #8b949e;
+      --accent: #a78bfa; --accent-bg: rgba(167,139,250,.14); --accent-text: #0d1117; --code: #161b22;
+      --fn: #d2a8ff; --str: #a5d6ff; --num: #79c0ff;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1040px; margin: 0 auto; padding: 32px 16px 64px; }
+  header { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  header svg { flex: none; }
+  header h1 { font-size: 40px; margin: 0; letter-spacing: -1px; line-height: 1.1; }
+  header h1 b { color: var(--accent); }
+  header p { margin: 4px 0 0; color: var(--muted); font-size: 18px; }
+  .links { margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .links a, .links code { font-size: 14px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; color: var(--text); text-decoration: none; background: var(--panel); }
+  .links code { font-family: ui-monospace, Consolas, monospace; }
+  .links span { font-size: 14px; color: var(--muted); }
+  section { margin-top: 28px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  section > h2 { margin: 0; padding: 14px 18px; font-size: 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .step { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--accent-text); font-size: 14px; flex: none; }
+  .h2-right { margin-left: auto; font-size: 14px; font-weight: 400; color: var(--muted); display: flex; gap: 8px; align-items: center; }
+  .body { padding: 18px; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } header h1 { font-size: 32px; } }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .card h3 { margin: 0; font-size: 15px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .card h3 span { font-weight: 400; color: var(--muted); font-size: 13px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 14px; }
+  .row label { display: inline-flex; gap: 5px; align-items: center; color: var(--muted); }
+  input[type=text], input[type=number], input[type=datetime-local], select { font: inherit; font-size: 14px; color: var(--text); background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; min-width: 0; }
+  input.wide { flex: 1 1 180px; }
+  input[type=checkbox] { accent-color: var(--accent); }
+  input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .presets { display: flex; gap: 6px; flex-wrap: wrap; }
+  .presets button { font: inherit; font-size: 12.5px; color: var(--muted); background: var(--panel); border: 1px solid var(--border); border-radius: 999px; padding: 2px 9px; cursor: pointer; }
+  .presets button:hover { color: var(--accent); border-color: var(--accent); }
+  .out { background: var(--code); border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px; font: 13px/1.5 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+  .out .call { color: var(--muted); }
+  .out .res { display: block; margin-top: 2px; font: 700 20px/1.3 -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--accent); }
+  .out .res.empty { color: var(--muted); font-weight: 400; font-size: 15px; }
+  .f { color: var(--fn); } .s { color: var(--str); } .n { color: var(--num); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th { font-weight: 600; color: var(--muted); background: var(--panel); font-size: 13px; }
+  td:first-child { font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  .scroll { overflow-x: auto; border-radius: 10px; }
+  pre { margin: 0; background: var(--code); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; overflow-x: auto; font: 13px/1.6 ui-monospace, Consolas, monospace; }
+  .note { font-size: 14px; color: var(--muted); margin: 12px 0 0; }
+  footer { margin-top: 32px; color: var(--muted); font-size: 14px; text-align: center; }
+  footer a { color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2563eb"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="15" fill="url(#lg)"/><g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"><path d="M16 26 C21 20 27 20 32 26 S43 32 48 26"/><path d="M16 39 C21 33 27 33 32 39 S43 45 48 39"/></g></svg>
+    <div>
+      <h1>human<b>r</b></h1>
+      <p>Bytes, durations, numbers, lists and "3 minutes ago", formatted for humans. Everything runs in your browser.</p>
+    </div>
+  </header>
+  <div class="links">
+    <a href="https://github.com/ckgiri/humanr">GitHub</a>
+    <a href="https://www.npmjs.com/package/humanr">npm</a>
+    <code>npm install humanr</code>
+    <span id="version">humanr 1.0.0</span>
+  </div>
+
+  <section>
+    <h2><span class="step">1</span> Try every function
+      <span class="h2-right"><label for="locale">Language</label> <select id="locale"></select></span>
+    </h2>
+    <div class="body grid">
+
+      <div class="card">
+        <h3>bytes <span>file sizes</span></h3>
+        <div class="row"><input type="number" id="b-val" value="1536000" class="wide" aria-label="Bytes"></div>
+        <div class="presets" data-for="b-val"><button>999</button><button>1536</button><button>999960</button><button>1536000</button><button>3200000000000</button><button>-2500</button></div>
+        <div class="row">
+          <label><input type="checkbox" id="b-binary"> binary</label>
+          <label><input type="checkbox" id="b-long"> long</label>
+          <label><input type="checkbox" id="b-signed"> signed</label>
+          <label><input type="checkbox" id="b-bits"> bits</label>
+        </div>
+        <div class="out" id="b-out"></div>
+      </div>
+
+      <div class="card">
+        <h3>duration <span>milliseconds</span></h3>
+        <div class="row"><input type="number" id="d-val" value="5400500" class="wide" aria-label="Milliseconds"></div>
+        <div class="presets" data-for="d-val"><button>400</button><button>1500</button><button>61500</button><button>3599600</button><button>5400500</button><button>93784000</button></div>
+        <div class="row">
+          <label>style <select id="d-style"><option>short</option><option>long</option><option>clock</option></select></label>
+          <label>largest <select id="d-largest"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+        </div>
+        <div class="out" id="d-out"></div>
+      </div>
+
+      <div class="card">
+        <h3>number <span>compact numbers</span></h3>
+        <div class="row"><input type="number" id="n-val" value="15000000" class="wide" aria-label="Number"></div>
+        <div class="presets" data-for="n-val"><button>999</button><button>1234</button><button>12400</button><button>150000</button><button>15000000</button><button>1234567.891</button></div>
+        <div class="row">
+          <label><input type="checkbox" id="n-compact" checked> compact</label>
+          <label><input type="checkbox" id="n-long"> long</label>
+          <label><input type="checkbox" id="n-signed"> signed</label>
+        </div>
+        <div class="out" id="n-out"></div>
+        <p class="note" style="margin:0">Tip: pick English (India) for lakh and crore.</p>
+      </div>
+
+      <div class="card">
+        <h3>percent and ordinal</h3>
+        <div class="row">
+          <label>ratio <input type="number" id="p-val" value="0.256" step="0.001" style="width:110px"></label>
+          <label>decimals <select id="p-dec"><option selected>0</option><option>1</option><option>2</option></select></label>
+          <label><input type="checkbox" id="p-signed"> signed</label>
+        </div>
+        <div class="out" id="p-out"></div>
+        <div class="row"><label>place <input type="number" id="o-val" value="22" style="width:110px"></label></div>
+        <div class="presets" data-for="o-val"><button>1</button><button>2</button><button>3</button><button>11</button><button>22</button><button>113</button></div>
+        <div class="out" id="o-out"></div>
+      </div>
+
+      <div class="card">
+        <h3>list <span>items as a sentence</span></h3>
+        <div class="row"><input type="text" id="l-val" value="Ann, Ben, Cat, Dev, Eve" class="wide" aria-label="Items, separated by commas"></div>
+        <div class="row">
+          <label>type <select id="l-type"><option>and</option><option>or</option><option>unit</option></select></label>
+          <label>limit <select id="l-limit"><option value="">none</option><option>1</option><option selected>2</option><option>3</option></select></label>
+        </div>
+        <div class="out" id="l-out"></div>
+      </div>
+
+      <div class="card">
+        <h3>ago <span>relative time</span></h3>
+        <div class="row"><input type="datetime-local" id="a-val" class="wide" aria-label="Date and time"></div>
+        <div class="presets" id="a-presets"><button data-s="-10">10 s ago</button><button data-s="-180">3 min ago</button><button data-s="-86400">1 day ago</button><button data-s="-1209600">2 weeks ago</button><button data-s="7200">in 2 hours</button><button data-s="-63072000">2 years ago</button></div>
+        <div class="row">
+          <label>numeric <select id="a-numeric"><option>auto</option><option>always</option></select></label>
+          <label>style <select id="a-style"><option>long</option><option>short</option><option>narrow</option></select></label>
+        </div>
+        <div class="out" id="a-out"></div>
+      </div>
+
+      <div class="card" style="grid-column: 1 / -1">
+        <h3>parseBytes and parseDuration <span>text back to numbers</span></h3>
+        <div class="row"><input type="text" id="x-val" value="1h 30m" class="wide" aria-label="A size or duration"></div>
+        <div class="presets" data-for="x-val"><button>1h 30m</button><button>1 hour and 15 minutes</button><button>1:30:00</button><button>90s</button><button>1.5 MB</button><button>2 GiB</button><button>10 megabytes</button></div>
+        <div class="grid">
+          <div class="out" id="x-bytes"></div>
+          <div class="out" id="x-dur"></div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="step">2</span> Every language, no locale files</h2>
+    <div class="body">
+      <div class="scroll"><table id="langs"></table></div>
+      <p class="note">Each row is a real humanr call. The languages come from your browser's built-in Intl, so humanr ships no language data.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="step">3</span> Use it</h2>
+    <div class="body">
+      <pre>npm install humanr
+
+import { bytes, duration, number, percent, ordinal, list, ago } from "humanr";
+
+bytes(file.size);               // "2.31 MB"
+duration(video.ms);             // "1h 30m"
+number(views, { locale: "en-IN" }); // "1.5Cr"
+list(likers, { limit: 2 });     // "Ann, Ben, and 3 more"
+ago(post.createdAt);            // "3 minutes ago"</pre>
+    </div>
+  </section>
+
+  <footer>humanr is open source under the MIT license · <a href="https://github.com/ckgiri/humanr">github.com/ckgiri/humanr</a> · <a href="https://github.com/sponsors/ckgiri">Sponsor</a></footer>
+</main>
+
+<script type="module">
+  import * as h from "https://cdn.jsdelivr.net/npm/humanr@1.0.0/+esm";
+
+  const $ = (id) => document.getElementById(id);
+  const LOCALES = [["en", "English"], ["en-GB", "English (UK)"], ["en-IN", "English (India)"], ["hi", "Hindi"], ["de", "German"], ["fr", "French"], ["es", "Spanish"], ["pt-BR", "Portuguese (Brazil)"], ["ja", "Japanese"], ["zh", "Chinese"], ["ar", "Arabic"]];
+  $("locale").innerHTML = LOCALES.map(([v, n]) => `<option value="${v}">${n}</option>`).join("");
+
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  // Shown as `false` in the code line (plain false options are hidden because they're the defaults).
+  const FALSE = { toString: () => "false" };
+  const lit = (v) => (typeof v === "string" ? `<span class="s">${esc(JSON.stringify(v))}</span>` : typeof v === "number" ? `<span class="n">${v}</span>` : `<span class="n">${esc(String(v))}</span>`);
+  const opts = (o) => {
+    const e = Object.entries(o).filter(([, v]) => v !== undefined && v !== false && v !== "");
+    return e.length ? `, { ${e.map(([k, v]) => `${k}: ${lit(v)}`).join(", ")} }` : "";
+  };
+  const show = (id, fn, arg, o, result) => {
+    const r = result === "" || result === undefined ? `<span class="res empty">${result === undefined ? "undefined" : '""'}</span>` : `<span class="res">${esc(result)}</span>`;
+    $(id).innerHTML = `<span class="call"><span class="f">${fn}</span>(${arg}${opts(o)})</span>${r}`;
+  };
+  const loc = () => ($("locale").value === "en" ? undefined : $("locale").value);
+  const num = (id) => ($(id).value.trim() === "" ? NaN : Number($(id).value));
+
+  // Default the date picker to 3 minutes ago, in local time.
+  const toLocalInput = (t) => { const d = new Date(t - new Date(t).getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); };
+  $("a-val").value = toLocalInput(Date.now() - 180000);
+
+  function render() {
+    const locale = loc();
+    let o;
+
+    o = { binary: $("b-binary").checked, bits: $("b-bits").checked, long: $("b-long").checked, signed: $("b-signed").checked, locale };
+    show("b-out", "bytes", lit(num("b-val")), o, h.bytes(num("b-val"), o));
+
+    o = { style: $("d-style").value === "short" ? undefined : $("d-style").value, largest: $("d-largest").value === "2" || $("d-style").value === "clock" ? undefined : Number($("d-largest").value), locale: $("d-style").value === "long" ? locale : undefined };
+    show("d-out", "duration", lit(num("d-val")), o, h.duration(num("d-val"), o));
+
+    o = { compact: $("n-compact").checked ? undefined : false, long: $("n-long").checked, signed: $("n-signed").checked, locale };
+    show("n-out", "number", lit(num("n-val")), { ...o, compact: o.compact === false ? FALSE : undefined }, h.number(num("n-val"), o));
+
+    o = { decimals: $("p-dec").value === "0" ? undefined : Number($("p-dec").value), signed: $("p-signed").checked, locale };
+    show("p-out", "percent", lit(num("p-val")), o, h.percent(num("p-val"), o));
+
+    show("o-out", "ordinal", lit(num("o-val")), {}, h.ordinal(num("o-val")));
+
+    const items = $("l-val").value.split(",").map((s) => s.trim()).filter(Boolean);
+    o = { type: $("l-type").value === "and" ? undefined : $("l-type").value, limit: $("l-limit").value ? Number($("l-limit").value) : undefined, locale };
+    show("l-out", "list", `[${items.map(lit).join(", ")}]`, o, h.list(items, o));
+
+    const when = new Date($("a-val").value);
+    o = { numeric: $("a-numeric").value === "auto" ? undefined : $("a-numeric").value, style: $("a-style").value === "long" ? undefined : $("a-style").value, locale };
+    show("a-out", "ago", `<span class="n">date</span>`, o, h.ago(when, o));
+
+    const text = $("x-val").value;
+    show("x-bytes", "parseBytes", lit(text), {}, h.parseBytes(text));
+    show("x-dur", "parseDuration", lit(text), {}, h.parseDuration(text));
+  }
+
+  // Languages table
+  const now = Date.now();
+  const rows = [
+    ["bytes(1536000)", (l) => h.bytes(1536000, { locale: l })],
+    ['bytes(1500000, { long: true })', (l) => h.bytes(1500000, { long: true, locale: l })],
+    ['duration(5400000, { style: "long" })', (l) => h.duration(5400000, { style: "long", locale: l })],
+    ["number(15000000)", (l) => h.number(15000000, { locale: l })],
+    ["number(1234567, { compact: false })", (l) => h.number(1234567, { compact: false, locale: l })],
+    ["percent(0.256)", (l) => h.percent(0.256, { locale: l })],
+    ['list(["A", "B", "C"])', (l) => h.list(["A", "B", "C"], { locale: l })],
+    ["ago(3 minutes ago)", (l) => h.ago(now - 180000, { now, locale: l })],
+    ["ago(yesterday)", (l) => h.ago(now - 86400000, { now, locale: l })],
+  ];
+  $("langs").innerHTML = `<tr><th>Language</th>${rows.map(([c]) => `<th>${esc(c)}</th>`).join("")}</tr>` +
+    LOCALES.map(([l, n]) => `<tr><td>${n}</td>${rows.map(([, f]) => `<td dir="auto">${esc(f(l))}</td>`).join("")}</tr>`).join("");
+
+  // Wiring
+  document.querySelectorAll(".presets[data-for]").forEach((p) => p.addEventListener("click", (e) => {
+    if (e.target.tagName !== "BUTTON") return;
+    $(p.dataset.for).value = e.target.textContent;
+    render();
+  }));
+  $("a-presets").addEventListener("click", (e) => {
+    if (e.target.tagName !== "BUTTON") return;
+    $("a-val").value = toLocalInput(Date.now() + Number(e.target.dataset.s) * 1000);
+    render();
+  });
+  document.querySelectorAll("input, select").forEach((el) => el.addEventListener("input", render));
+  render();
+</script>
+</body>
+</html>
