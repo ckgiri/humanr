@@ -1,6 +1,6 @@
 {
   "name": "humanr",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Format bytes, durations, numbers, ordinals, lists and relative time for humans, and parse them back. Localised with Intl. Zero dependencies.",
   "keywords": [
     "human",

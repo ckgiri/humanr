@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1
+
+- README: a comparison with pretty-bytes, pretty-ms, ms, humanize-duration, millify and timeago.js, with real outputs and bundle sizes.
+- No code changes.
+
 ## 1.0.0
 
 First release.
